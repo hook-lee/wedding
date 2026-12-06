@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Card, CardHeader } from "@/app/_ui/Card";
 import { Input } from "@/app/_ui/Input";
 import type { SponsorLogo, SponsorTitle } from "@/lib/extras/types";
+import { compressForUpload } from "@/lib/images/compress";
 
 const MAX_LOGOS = 10;
 
@@ -41,7 +42,7 @@ export function SponsorSection({
     setBusy(true);
     try {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", await compressForUpload(file));
       fd.append("kind", "sponsor");
       const r = await fetch("/api/admin/upload-photo", { method: "POST", body: fd });
       if (!r.ok) {

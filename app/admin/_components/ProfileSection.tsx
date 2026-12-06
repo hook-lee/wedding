@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Card, CardHeader } from "@/app/_ui/Card";
 import { Input } from "@/app/_ui/Input";
 import { Textarea } from "@/app/_ui/Textarea";
+import { compressForUpload } from "@/lib/images/compress";
 
 type Profile = { mbti?: string; intro?: string; photo_url?: string };
 
@@ -24,7 +25,7 @@ function PhotoField({
     setBusy(true);
     try {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", await compressForUpload(file));
       fd.append("kind", "profile");
       const r = await fetch("/api/admin/upload-photo", { method: "POST", body: fd });
       if (!r.ok) {

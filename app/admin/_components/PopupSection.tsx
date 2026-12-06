@@ -4,6 +4,7 @@ import { Card, CardHeader } from "@/app/_ui/Card";
 import { Input } from "@/app/_ui/Input";
 import { Select } from "@/app/_ui/Select";
 import { Textarea } from "@/app/_ui/Textarea";
+import { compressForUpload } from "@/lib/images/compress";
 import {
   POPUP_LINK_TARGETS,
   type PopupAction,
@@ -55,7 +56,7 @@ export function PopupSection({ popup }: { popup: Required<PopupConfig> }) {
     setBusy(true);
     try {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", await compressForUpload(file));
       fd.append("kind", "popup");
       const r = await fetch("/api/admin/upload-photo", { method: "POST", body: fd });
       if (!r.ok) {

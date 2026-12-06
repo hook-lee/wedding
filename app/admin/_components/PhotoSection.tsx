@@ -21,6 +21,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { Card, CardHeader } from "@/app/_ui/Card";
 import { Button } from "@/app/_ui/Button";
+import { compressForUpload } from "@/lib/images/compress";
 
 type Props = { mainUrl: string | null; galleryUrls: string[] };
 
@@ -132,11 +133,15 @@ export function PhotoSection({ mainUrl, galleryUrls }: Props) {
   async function uploadMain(file: File) {
     setBusy(true);
     const fd = new FormData();
-    fd.append("file", file);
+    fd.append("file", await compressForUpload(file));
     fd.append("kind", "main");
     const r = await fetch("/api/admin/upload-photo", { method: "POST", body: fd });
     setBusy(false);
     if (!r.ok) {
+      if (r.status === 413) {
+        alert("사진 용량이 너무 커서 올라가지 않았어요. 용량을 줄여서 다시 올려주세요.");
+        return;
+      }
       const text = await r.text().catch(() => "");
       alert(`업로드 실패: ${text || r.status}`);
       return;
@@ -151,15 +156,24 @@ export function PhotoSection({ mainUrl, galleryUrls }: Props) {
     setBusy(true);
     setProgress({ current: 0, total: files.length });
     let failed = 0;
+    let tooLarge = 0;
     let stopReason: string | null = null;
     for (let i = 0; i < files.length; i++) {
       setProgress({ current: i + 1, total: files.length });
       const fd = new FormData();
-      fd.append("file", files[i]);
+      fd.append("file", await compressForUpload(files[i]));
       fd.append("kind", "gallery");
       const r = await fetch("/api/admin/upload-photo", { method: "POST", body: fd });
       if (!r.ok) {
         failed++;
+        // 413 never reaches our route — Vercel cuts the request at the edge,
+        // so the body is its own HTML and r.status is the only signal. This
+        // used to surface as a bare "N장 업로드 실패" with no cause, which is
+        // how a couple came to think the gallery held only 5 photos.
+        if (r.status === 413) {
+          tooLarge++;
+          continue;
+        }
         const text = await r.text().catch(() => "");
         // Stop early if server says max reached
         if (text.includes("최대")) {
@@ -173,6 +187,14 @@ export function PhotoSection({ mainUrl, galleryUrls }: Props) {
     setGalleryFiles([]);
     if (galleryInputRef.current) galleryInputRef.current.value = "";
     if (stopReason) alert(`업로드 중단: ${stopReason}`);
+    else if (tooLarge > 0)
+      alert(
+        `${tooLarge}장은 용량이 너무 커서 올라가지 않았어요.
+` +
+          `사진 용량을 줄여서 다시 올려주세요.` +
+          (failed > tooLarge ? `
+(그 밖에 ${failed - tooLarge}장도 실패했어요)` : ""),
+      );
     else if (failed > 0) alert(`${failed}장 업로드 실패`);
     router.refresh();
   }

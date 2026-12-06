@@ -4,6 +4,7 @@ import { Card, CardHeader } from "@/app/_ui/Card";
 import { Input } from "@/app/_ui/Input";
 import { Textarea } from "@/app/_ui/Textarea";
 import { Button } from "@/app/_ui/Button";
+import { compressForUpload } from "@/lib/images/compress";
 
 type Pos = { x: number; y: number };
 type StoryItem = {
@@ -140,7 +141,7 @@ export function StorySection({ items }: { items: StoryItem[] }) {
     setUploadingIndex(i);
     try {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", await compressForUpload(file));
       fd.append("kind", "story");
       const r = await fetch("/api/admin/upload-photo", { method: "POST", body: fd });
       if (!r.ok) {

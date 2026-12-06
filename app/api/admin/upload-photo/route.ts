@@ -39,8 +39,17 @@ export async function POST(req: Request) {
   const kind = String(form.get("kind") ?? "gallery");
 
   if (!file) return NextResponse.json({ error: "파일이 없습니다." }, { status: 400 });
-  if (file.size > 8 * 1024 * 1024)
-    return NextResponse.json({ error: "8MB 초과" }, { status: 400 });
+  // Vercel rejects a request body over ~4.5MB at the edge, before this route
+  // runs, so the old 8MB ceiling here could never actually fire — it just
+  // implied 8MB was fine. Measured on production: 4.0MB passes, 4.4MB comes
+  // back 413 FUNCTION_PAYLOAD_TOO_LARGE. The client now downscales before
+  // uploading (lib/images/compress.ts); this is the backstop for anything
+  // that slips through, with a message that names the real limit.
+  if (file.size > 4 * 1024 * 1024)
+    return NextResponse.json(
+      { error: "사진 한 장이 4MB를 넘어요. 용량을 줄여서 다시 올려주세요." },
+      { status: 400 },
+    );
   if (!ALLOWED_IMAGE_TYPES.has(file.type))
     return NextResponse.json(
       { error: "지원하지 않는 형식입니다. (jpg/png/webp/gif/heic만 가능)" },
