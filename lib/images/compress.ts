@@ -14,8 +14,17 @@
  * resize.ts). This is the other half — the way IN.
  */
 
-/** Long edge, in pixels, that an uploaded photo is fitted inside. */
-export const UPLOAD_MAX_EDGE = 2048;
+/**
+ * Long edge, in pixels, that an uploaded photo is fitted inside.
+ *
+ * 3072 rather than 2048 because PHOTO_WIDTHS.full asks Storage for 2048 of
+ * WIDTH, and wedding photos are overwhelmingly portrait. At a 2048 long edge
+ * a 3547x5321 original becomes 1365x2048 — only 1365 wide, so the
+ * full-screen view lost a third of the resolution it used to get. 3072 makes
+ * that same photo 2048x3072, which is exactly what the lightbox wants, and
+ * it still only weighs ~0.45MB (measured) against a ~4.5MB ceiling.
+ */
+export const UPLOAD_MAX_EDGE = 3072;
 
 /** JPEG quality for the re-encode. 0.82 is visually clean at 2048px. */
 export const UPLOAD_QUALITY = 0.82;

@@ -67,7 +67,16 @@ describe("shouldSkipCompression", () => {
 });
 
 describe("UPLOAD_MAX_EDGE", () => {
-  it("is the agreed 2048", () => {
-    expect(UPLOAD_MAX_EDGE).toBe(2048);
+  // The lightbox asks Storage for 2048 of WIDTH. Wedding photos are mostly
+  // portrait, so the long edge has to exceed that or the full-screen view
+  // gets less resolution than it did before any of this existed: a
+  // 3547x5321 original fitted to a 2048 long edge is only 1365 wide.
+  it("leaves a portrait photo at least 2048 wide", () => {
+    const fitted = fitWithin(3547, 5321, UPLOAD_MAX_EDGE);
+    expect(fitted.width).toBeGreaterThanOrEqual(2048);
+  });
+
+  it("is not so large that a photo could approach the ~4.5MB request ceiling", () => {
+    expect(UPLOAD_MAX_EDGE).toBeLessThanOrEqual(3072);
   });
 });
