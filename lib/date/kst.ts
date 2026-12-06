@@ -28,10 +28,26 @@ export function utcIsoToKstDateTimeLocal(utcIso: string): string {
   return `${y}-${m}-${d}T${hh}:${mm}`;
 }
 
-/** "2026-10-10T16:00" (KST wall clock from input) -> UTC ISO for DB. */
-export function kstDateTimeLocalToUtcIso(local: string): string {
+/**
+ * "2026-10-10T16:00" (KST wall clock from input) -> UTC ISO for DB.
+ *
+ * Returns null for anything it cannot read, and never throws. A
+ * `datetime-local` input is supposed to hand back either a complete value or
+ * an empty string, but a browser that doesn't support the type degrades it to
+ * a plain text box, so half-finished values like "2027-03-20" (date picked,
+ * time not yet) do reach us. `new Date("2027-03-20+09:00")` is an Invalid
+ * Date, and `.toISOString()` on that throws RangeError.
+ *
+ * That throw used to land in the admin's live-preview render, which has no
+ * error boundary above it — so one half-typed date replaced the whole page
+ * the couple was filling in, losing everything they hadn't saved.
+ */
+export function kstDateTimeLocalToUtcIso(local: string): string | null {
+  if (!local.trim()) return null;
   // The +09:00 suffix tags this as KST regardless of where the parser runs.
-  return new Date(local + "+09:00").toISOString();
+  const ms = new Date(local + "+09:00").getTime();
+  if (Number.isNaN(ms)) return null;
+  return new Date(ms).toISOString();
 }
 
 /** "2026. 10. 10. (토) 오후 04:00" in KST, deterministically. */

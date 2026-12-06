@@ -359,8 +359,11 @@ export function parseAdminFormFields(formData: FormData): ParsedAdminFields {
 
   // Same "don't clobber a saved date with an accidentally-cleared field"
   // guard as the save action — see saveAdminForm for the full rationale.
-  if (wedding_at_raw) {
-    fields.wedding_at = kstDateTimeLocalToUtcIso(wedding_at_raw);
+  // A value we can't read is treated the same way: keep the saved date. This
+  // runs inside the live preview's render, so returning early beats throwing.
+  const wedding_at = kstDateTimeLocalToUtcIso(wedding_at_raw);
+  if (wedding_at) {
+    fields.wedding_at = wedding_at;
   }
 
   return fields;

@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { AdminForm } from "./AdminForm";
 import { PreviewPane } from "./PreviewPane";
+import { PreviewBoundary } from "./PreviewBoundary";
 import { Icon } from "@/app/w/[slug]/_components/Icon";
 import { buildDraftSite } from "@/lib/admin/parse-form";
 import type { Tables } from "@/lib/supabase/types";
@@ -19,10 +20,18 @@ export function AdminWorkspace({
   // Recomputed only when the (debounced) form snapshot changes — cheap pure
   // merge, no network calls. Falls back to the saved `site` until the user
   // types anything.
-  const draft = useMemo(
-    () => (draftFormData ? buildDraftSite(site, draftFormData) : site),
-    [site, draftFormData],
-  );
+  const draft = useMemo(() => {
+    if (!draftFormData) return site;
+    try {
+      return buildDraftSite(site, draftFormData);
+    } catch (e) {
+      // This merge runs during render and sits ABOVE PreviewBoundary, so a
+      // throw here would unmount the form instead of just the preview.
+      // Showing the last-saved row is the harmless way to lose.
+      console.error("[preview] could not merge the draft:", e);
+      return site;
+    }
+  }, [site, draftFormData]);
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6 lg:items-start">
@@ -39,7 +48,9 @@ export function AdminWorkspace({
             <span className="text-[11px] text-muted ml-auto">저장 전 · 나만 보임</span>
           </div>
           <div className="flex-1 min-h-0">
-            <PreviewPane draft={draft} />
+            <PreviewBoundary>
+              <PreviewPane draft={draft} />
+            </PreviewBoundary>
           </div>
         </div>
       </div>
@@ -70,7 +81,9 @@ export function AdminWorkspace({
             </button>
           </div>
           <div className="flex-1 min-h-0">
-            <PreviewPane draft={draft} />
+            <PreviewBoundary>
+              <PreviewPane draft={draft} />
+            </PreviewBoundary>
           </div>
         </div>
       )}
